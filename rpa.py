@@ -1,21 +1,19 @@
-
-# passo 1 - criar navegador (recomendado .Chrome() ou .Firefox())
-
 from selenium import webdriver
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.by import By
+import pandas as pd
 
+# passo 1 - criar navegador (recomendado .Chrome() ou .Firefox())
 navegador = webdriver.Chrome()
 
 # passo 2 - carregar lista de livros
-
-import pandas as pd
 df_produtos = pd.read_excel("projeto-automacao/Produtos.xlsx")
+# garantindo tipo correto nas colunas de link e preco
+df_produtos["link"] = df_produtos["link"].astype("object")
+df_produtos["preco"] = df_produtos["preco"].astype("object")
+
 print(df_produtos)
-
-# passo 3 - para cada livro da lista
-
-# passo 4 - pesquisar no gutemberg (www.gutemberg.org)
+print('---')
 
 def pesquisa_gutenberg(nome, autor, navegador):
     lista_palavras_autor = autor.split(" ")
@@ -48,9 +46,6 @@ def pesquisa_gutenberg(nome, autor, navegador):
                 break # achou o primeiro resultado
     
     return link, preco
-
-
-# passo 5 - pequisar toscrape (books.toscrape.com)
 
 def pesquisa_toscrape(nome, autor, categoria, navegador):
     lista_palavras_autor = autor.split(" ")
@@ -89,48 +84,27 @@ def pesquisa_toscrape(nome, autor, categoria, navegador):
                 break
     return link, preco
 
-
-parametros = df_produtos[["nome", "autor"]].to_dict(orient="records")
-for parametro in parametros:
-    nome = parametro.get("nome")
-    autor = parametro.get("autor")
-    categoria = parametro.get("categoria")
-    link, preco = pesquisa_gutenberg(nome, autor, navegador)
-    if not link and not preco:
-        link, preco = pesquisa_toscrape(nome, autor, categoria, navegador)
-        print("S", nome, link, preco)
-    else:
-        print("G", nome, link, preco)
-x=""" 
-for linha in df_produtos:
+ 
+# passo 3 - para cada livro da lista
+for linha in df_produtos.index:
     nome = df_produtos.loc[linha, "nome"]
     autor = df_produtos.loc[linha, "autor"]
     categoria = df_produtos.loc[linha, "categoria"]
-
+ 
+    # passo 4 - pesquisar no gutemberg (www.gutemberg.org)
     link, preco = pesquisa_gutenberg(nome, autor, navegador)
     if not link and not preco:
+        # passo 5 - se nao achar, pequisar toscrape (books.toscrape.com)
         link, preco = pesquisa_toscrape(nome, autor, categoria, navegador)
-    print(nome, link, preco)
-""" 
+        print("S", nome, link, str(preco))
+    else:
+        print("G", nome, link, str(preco))
 
-exit()
+    # passo 6 - registrar preco e link do livro
+    df_produtos.at[linha, "link"] = str(link)
+    df_produtos.at[linha, "preco"] = str(preco)
 
-# testando cada funcao
+print('---')
+print(df_produtos)
+df_produtos.to_excel("ProdutosAtualizados.xlsx", index = False)
 
-nome = "Frankenstein"
-autor = "Mary Shelley"
-categoria = "Classics"
-print(pesquisa_gutenberg(nome, autor, navegador))
-
-nome = "Sapiens"
-autor = "Yuval Harari"
-categoria = "Nonfiction"
-print(pesquisa_toscrape(nome, autor, navegador))
-
-
-exit()
-# ---
-
-
-
-# passo 6 - registrar preco e link do livro
